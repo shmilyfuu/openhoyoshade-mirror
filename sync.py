@@ -84,12 +84,24 @@ def main():
                     raise RuntimeError("Existing immutable attachment differs; inspect manually")
             else:
                 # curl permits a longer upload deadline across the GitHub/Gitee link.
-                p=subprocess.run(["curl","--silent","--show-error","--fail",
+                p=subprocess.run(["curl","--silent","--show-error","--fail-with-body","--write-out","%{http_code}",
                     "--connect-timeout","30","--max-time","7200","--speed-limit","1024","--speed-time","180","--request","POST",endpoint,
                     "--form-string",f"access_token={TOKEN}","--form",f"file=@{root/n}",
                     "--output",str(root/"upload-response.json")],capture_output=True)
                 if p.returncode:
-                    raise RuntimeError(f"Attachment upload failed for {n}: curl exit {p.returncode}")
+                    code=p.stdout.decode("ascii",errors="replace").strip()
+                    response=root/"upload-response.json"
+                    detail=""
+                    if response.is_file():
+                        try:
+                            payload=json.loads(response.read_text(encoding="utf-8"))
+                            if isinstance(payload,dict):
+                                detail=str(payload.get("message") or payload.get("error") or "")[:300]
+                        except (ValueError,OSError):
+                            pass
+                    if TOKEN:
+                        detail=detail.replace(TOKEN,"[redacted]")
+                    raise RuntimeError(f"Attachment upload failed for {n}: HTTP {code}, curl exit {p.returncode}; {detail}")
                 print(f"Uploaded {n}",flush=True)
         files = {a["name"]:a for a in request("GET",endpoint,auth=True).json()}
         for n in (name, name+".sha256"):
