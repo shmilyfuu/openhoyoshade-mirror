@@ -17,7 +17,12 @@ TIMEOUT = (15, 120)
 
 def request(method, url, *, auth=False, allowed=(200,), **kwargs):
     if auth:
-        kwargs["headers"] = {**kwargs.get("headers", {}), "Authorization": f"Bearer {TOKEN}"}
+        if "json" in kwargs:
+            kwargs["json"]["access_token"] = TOKEN
+        elif "files" in kwargs:
+            kwargs["data"] = {"access_token": TOKEN}
+        else:
+            kwargs["params"] = {**kwargs.get("params", {}), "access_token": TOKEN}
     response = requests.request(method, url, timeout=TIMEOUT, **kwargs)
     if response.status_code not in allowed:
         raise RuntimeError(f"{method} {url.split('?')[0]}: HTTP {response.status_code}")
@@ -62,7 +67,7 @@ def main():
         if not re.fullmatch(r"[0-9a-f]{64}", expected) or digest(root/name)!=expected:
             raise RuntimeError("Upstream checksum mismatch")
         r = request("GET", f"{API}/releases/tags/{tag}", auth=True, allowed=(200,404))
-        if r.status_code==404:
+        if r.status_code==404 or not isinstance(r.json(),dict) or not r.json().get("id"):
             release = request("POST", f"{API}/releases", auth=True, allowed=(200,201), json={
                 "tag_name":tag,"target_commitish":"main","name":f"OpenHoYoShade {tag}",
                 "body":f"非官方镜像。上游：https://github.com/DuolaD/HoYoShade/releases/tag/{tag}\n原始发行包及校验文件。","prerelease":False
