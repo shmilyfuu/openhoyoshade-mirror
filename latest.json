@@ -17,5 +17,12 @@
       "url": "https://github.com/shmilyfuu/openhoyoshade-mirror/releases/download/V3.0.0-Beta.9/OpenHoYoShade-V3.0.0-Beta.9.zip",
       "checksum_url": "https://github.com/shmilyfuu/openhoyoshade-mirror/releases/download/V3.0.0-Beta.9/OpenHoYoShade-V3.0.0-Beta.9.zip.sha256"
     }
+  },
+  "gitee": {
+    "status": "review_required",
+    "available": null,
+    "refs": "checked",
+    "blocked_sha256": "ca982d326145b9b5e2f2c864fd484fa4ea098d731de6535c023678d5c8f99d77",
+    "error": "HTTP 403: malicious file detected and rejected"
   }
 }
