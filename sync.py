@@ -83,8 +83,14 @@ def main():
                 if digest(test) != digest(root/n):
                     raise RuntimeError("Existing immutable attachment differs; inspect manually")
             else:
-                with (root/n).open("rb") as f:
-                    request("POST", endpoint, auth=True, allowed=(200,201), files={"file":(n,f)})
+                # curl permits a longer upload deadline across the GitHub/Gitee link.
+                p=subprocess.run(["curl","--silent","--show-error","--fail",
+                    "--connect-timeout","30","--max-time","480","--request","POST",endpoint,
+                    "--form-string",f"access_token={TOKEN}","--form",f"file=@{root/n}",
+                    "--output",str(root/"upload-response.json")],capture_output=True)
+                if p.returncode:
+                    raise RuntimeError(f"Attachment upload failed for {n}: curl exit {p.returncode}")
+                print(f"Uploaded {n}",flush=True)
         files = {a["name"]:a for a in request("GET",endpoint,auth=True).json()}
         for n in (name, name+".sha256"):
             download(files[n]["browser_download_url"],root/("public-"+n))
