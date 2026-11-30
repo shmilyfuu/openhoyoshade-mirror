@@ -39,15 +39,6 @@ def digest(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
-def git_push():
-    # Use an ephemeral credential helper; the token is never stored in repository config.
-    with tempfile.TemporaryDirectory() as d:
-        helper = Path(d)/"askpass"
-        helper.write_text('#!/bin/sh\ncase "$1" in *Username*) echo oauth2;; *) printf "%s\\n" "$GITEE_TOKEN";; esac\n')
-        helper.chmod(0o700)
-        subprocess.run(["git","push",f"https://gitee.com/{OWNER}/{REPO}.git","HEAD:refs/heads/main"],check=True,
-                       env={**os.environ,"GIT_ASKPASS":str(helper),"GIT_TERMINAL_PROMPT":"0"})
-
 def main():
     releases = request("GET", UPSTREAM, headers={"Authorization":f"Bearer {os.environ['GH_TOKEN']}","Accept":"application/vnd.github+json"}).json()
     candidates = []
@@ -70,8 +61,6 @@ def main():
         expected = (root/(name+".sha256")).read_text(encoding="utf-8-sig").split()[0].lower()
         if not re.fullmatch(r"[0-9a-f]{64}", expected) or digest(root/name)!=expected:
             raise RuntimeError("Upstream checksum mismatch")
-        # Synchronize source before creating a tag on Gitee.
-        git_push()
         r = request("GET", f"{API}/releases/tags/{tag}", auth=True, allowed=(200,404))
         if r.status_code==404:
             release = request("POST", f"{API}/releases", auth=True, allowed=(200,201), json={
@@ -104,7 +93,6 @@ def main():
         if subprocess.run(["git","diff","--cached","--quiet"]).returncode:
             subprocess.run(["git","commit","-m",f"Mirror {tag}"],check=True)
             subprocess.run(["git","push","origin","HEAD:main"],check=True)
-        git_push()
         print(f"Verified and published {tag} ({manifest['size']} bytes)")
         # Keep the three newest mirrored releases; only remove releases created by this workflow.
         all_releases=request("GET",f"{API}/releases?per_page=100",auth=True).json()
