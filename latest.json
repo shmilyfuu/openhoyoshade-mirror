@@ -17,5 +17,11 @@
       "url": "https://github.com/shmilyfuu/openhoyoshade-mirror/releases/download/V3.0.0-Beta.10/OpenHoYoShade-V3.0.0-Beta.10.zip",
       "checksum_url": "https://github.com/shmilyfuu/openhoyoshade-mirror/releases/download/V3.0.0-Beta.10/OpenHoYoShade-V3.0.0-Beta.10.zip.sha256"
     }
+  },
+  "gitee": {
+    "status": "failed",
+    "available": null,
+    "refs": "failed",
+    "error": "POST https://gitee.com/api/v5/repos/shmilyfuu/openhoyoshade-mirror/releases: HTTP 404"
   }
 }
